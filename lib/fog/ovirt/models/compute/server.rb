@@ -134,7 +134,7 @@ module Fog
           user_data = if options[:use_custom_script]
                         { :custom_script => options[:user_data] }
                       else
-                        YAML.safe_load(options[:user_data]).to_h { |a| [a.first.to_sym, a.last] }
+                        YAML.safe_load(options[:user_data], :symbolize_names => true).to_h
                       end
           action_status = service.vm_start_with_cloudinit(:id => id, :user_data => user_data)
           reload

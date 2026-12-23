@@ -14,6 +14,39 @@ Shindo.tests("Fog::Ovirt::Compute.new | server model", ["ovirt"]) do
           server.send(action.to_sym) ? true : false
         end
       end
+      test("start_with_cloudinit sends an initialization document with symbolized nested keys") do
+        initialization = "host_name: vm.example.com\nnic_configurations:\n  - name: eth0\n    ip:\n      address: 192.168.0.100\n"
+        compute = Fog::Ovirt::Compute.new
+        received = nil
+        compute.define_singleton_method(:vm_start_with_cloudinit) do |options|
+          received = options
+          true
+        end
+        compute.servers.last.start_with_cloudinit(:user_data => initialization)
+        expected = { :host_name => "vm.example.com",
+                     :nic_configurations => [{ :name => "eth0", :ip => { :address => "192.168.0.100" } }] }
+        received[:user_data] == expected
+      end
+      test("start_with_cloudinit sends custom_script only with use_custom_script") do
+        compute = Fog::Ovirt::Compute.new
+        received = nil
+        compute.define_singleton_method(:vm_start_with_cloudinit) do |options|
+          received = options
+          true
+        end
+        compute.servers.last.start_with_cloudinit(:user_data => "#cloud-config\n", :use_custom_script => true)
+        received[:user_data] == { :custom_script => "#cloud-config\n" }
+      end
+      test("start_with_cloudinit sends an empty initialization for empty user data") do
+        compute = Fog::Ovirt::Compute.new
+        received = nil
+        compute.define_singleton_method(:vm_start_with_cloudinit) do |options|
+          received = options
+          true
+        end
+        compute.servers.last.start_with_cloudinit(:user_data => "")
+        received[:user_data] == {}
+      end
     end
     tests("have attributes") do
       model_attribute_hash = server.attributes
